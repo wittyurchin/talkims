@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>TalkIMS pitch deck</title>
+<style>
+@page { size: 13.333in 7.5in; margin: 0; }
+* { box-sizing: border-box; }
+html, body { font-variant-ligatures: none; font-feature-settings: "liga" 0, "clig" 0; margin: 0; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; color: #1c2321; }
+section { width: 13.333in; height: 7.5in; padding: 0.6in 0.75in 0.5in; page-break-after: always; position: relative; background: #f6f7f5; overflow: hidden; }
+section:last-child { page-break-after: auto; }
+h1 { font-size: 30pt; margin: 0 0 6pt; line-height: 1.15; }
+h2 { font-size: 13pt; margin: 0 0 16pt; font-weight: 500; color: #5d6965; }
+h3 { font-size: 13pt; margin: 0 0 5pt; color: #0b6b4f; }
+p, li, td, th { font-size: 13.5pt; line-height: 1.38; }
+p { margin: 0 0 9pt; }
+ul, ol { margin: 0 0 8pt; padding-left: 20pt; }
+li { margin-bottom: 5pt; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45in; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.3in; }
+.box { background: #fff; border: 1px solid #d9dfdc; border-radius: 10pt; padding: 12pt 14pt; }
+.box p:last-child, .box ul:last-child { margin-bottom: 0; }
+table { border-collapse: collapse; width: 100%; background: #fff; }
+th, td { text-align: left; vertical-align: top; padding: 6pt 9pt; border: 1px solid #d9dfdc; font-size: 11.5pt; line-height: 1.3; }
+th { background: #e8eeeb; font-weight: 600; }
+.foot { position: absolute; left: 0.75in; right: 0.75in; bottom: 0.25in; display: flex; justify-content: space-between; font-size: 9pt; color: #5d6965; }
+.small, .small li, .small p { font-size: 11pt; color: #5d6965; }
+.title { display: flex; flex-direction: column; justify-content: center; background: #0b6b4f; color: #fff; }
+.title h1 { font-size: 50pt; } .title h2 { color: #d6efe5; font-size: 20pt; } .title p { font-size: 14pt; color: #d6efe5; }
+.item { background:#fff; border:1px solid #d9dfdc; border-radius:8pt; padding:7pt 11pt; margin-bottom:6pt; }
+.item p { font-size:11pt; line-height:1.3; margin:0 0 2pt; }
+.rows p { font-size:12pt; margin:0 0 5pt; }
+.say { background: #e8eeeb; border-radius: 8pt; padding: 5pt 10pt; display: block; margin: 3pt 0; font-size: 12.5pt; }
+strong { font-weight: 650; }
+.tight th, .tight td { font-size: 10.5pt; padding: 4pt 8pt; line-height: 1.25; }
+</style></head><body>
+
+<section class="title">
+  <h1>TalkIMS</h1>
+  <h2>Stock entries by voice, for the factory worker who will never use a keyboard</h2>
+  <p>Scaler × Wispr Flow hackathon “India Runs on Voice”, Round 2. Theme: Livelihoods and small business.</p>
+  <p>TalkIMS means “talk to your IMS”, the inventory management system a factory already has.</p>
+  <p>Team: Talk IMS. Code: github.com/wittyurchin/talkims. It starts with one command: docker compose up.</p>
+</section>
+
+<section>
+  <h1>The problem</h1>
+  <h2>Stock moves on the factory floor. It gets typed, later, in an office.</h2>
+  <div class="cols">
+    <div>
+      <p>In a small Indian factory, the person who unloads the truck or runs the machine knows exactly what came in and what was made. That person does not enter it. The usual path is a paper slip or a WhatsApp message to the office, where someone types it into the inventory system hours later.</p>
+      <p>Three things keep the worker away from the software:</p>
+      <ul>
+        <li><strong>Language.</strong> The screens are in English. The worker speaks Hindi or Gujarati, and many cannot read either.</li>
+        <li><strong>Hands.</strong> They are holding a reel, a pallet jack or a stack of boxes.</li>
+        <li><strong>Vocabulary.</strong> Every factory has its own names. “Badi patti” is a real item on the floor and appears nowhere in the item list.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>What it costs the owner</h3>
+      <ul>
+        <li>Stock on screen is hours or a day behind the stock on the floor.</li>
+        <li>Entries are retyped by a second person, so quantities and items get mixed up.</li>
+        <li>The owner promises a delivery from numbers that are already wrong, or buys paper that is already in the godown.</li>
+        <li>The factory pays for inventory software and still runs on phone calls and memory.</li>
+      </ul>
+      <p class="small">This is what we see in packaging factories through our own work on inventory software. We have not measured the error rate yet; the pilot will.</p>
+    </div>
+  </div>
+  <div class="foot"><span></span><span>Page 2</span></div>
+</section>
+
+<section>
+  <h1>The solution</h1>
+  <h2>The worker says the entry. The system reads it back. One “haan” saves it.</h2>
+  <div class="cols">
+    <div>
+      <ol>
+        <li>The worker taps one button, Bolo, inside the inventory screen the factory already uses.</li>
+        <li>They say one sentence in their own words:
+          <span class="say">“Balaji Kraft se bees reel kraft aaya”</span>
+          <span class="say">“Machine do se paanch sau badi patti ban gayi”</span></li>
+        <li>The assistant reads the entry back in a fixed order, and the screen shows a large card with the quantity in digits:
+          <span class="say">“Paanch sau piece, 3-ply box 12 inch, Machine 2, produced. Sahi hai?”</span></li>
+        <li>On “haan”, by voice or by tapping Yes, the entry is saved and the stock table changes in front of them. On “nahi”, nothing is saved.</li>
+      </ol>
+    </div>
+    <div class="box">
+      <h3>Three kinds of entry today</h3>
+      <ul>
+        <li><strong>Received:</strong> material came in from a supplier.</li>
+        <li><strong>Issued:</strong> material given to a machine.</li>
+        <li><strong>Produced:</strong> goods made on a machine.</li>
+      </ul>
+      <p>The worker can also ask how much stock there is, and undo the last entry by saying “last entry cancel”.</p>
+      <p>It works in Hindi mixed with English trade words. The agent is also set up for Gujarati; we have not tested Gujarati yet.</p>
+    </div>
+  </div>
+  <div class="foot"><span></span><span>Page 3</span></div>
+</section>
+
+<section>
+  <h1>Built for a worker who may not read</h1>
+  <h2>The first tap starts a spoken lesson. The assistant learns the factory's own words.</h2>
+  <div class="cols">
+    <div class="box">
+      <h3>A lesson by voice, with nothing to read</h3>
+      <p>The first time, the assistant teaches three things by having the worker do each one once:</p>
+      <ol>
+        <li>Say an entry and answer “haan”.</li>
+        <li>Stop a wrong entry with “nahi”.</li>
+        <li>Undo a saved entry with “last entry cancel”.</li>
+      </ol>
+      <p>Nothing in the lesson reaches the inventory. The screen shows progress dots and one large sign for what to do now, and the button to press pulses. Saying “kaise bolun” or “sikhao” starts the lesson again at any time.</p>
+    </div>
+    <div class="box">
+      <h3>It learns each factory's vocabulary</h3>
+      <p>When the worker uses a word that is not in the item list, the assistant does not guess. It asks once, “Badi patti kaun sa item hai?”, and shows up to three items as large buttons.</p>
+      <p>The answer is saved as that factory's word. The next time anyone says “badi patti”, it is understood without a question.</p>
+      <p>So the product gets faster in a factory the more that factory uses it, and the list of learned words is something a general speech tool does not have. A word that is only unclear between two items, such as “kraft” for two paper grades, is asked every time and never learned.</p>
+    </div>
+  </div>
+  <div class="foot"><span></span><span>Page 4</span></div>
+</section>
+
+<section>
+  <h1>Why a factory can trust it</h1>
+  <h2>The model listens and proposes. Our code decides what is saved.</h2>
+  <div class="cols">
+    <div>
+      <p>A voice model will mishear in a noisy shed, and a wrong stock entry is worse than a missing one. So the rules that protect the data are written in ordinary code and do not depend on the model behaving.</p>
+      <ul>
+        <li><strong>Nothing is saved without the worker's yes.</strong> The code checks the worker's own words, or their tap on Yes. “Haan, lekin…” is not a yes.</li>
+        <li><strong>The model cannot write to the inventory.</strong> It can only read the lists of items, suppliers and machines. Only our code calls save and undo.</li>
+        <li><strong>The read-back is built by code</strong> from the values about to be saved, so what the worker hears and sees is what goes in.</li>
+        <li><strong>Every value is checked against the inventory's lists</strong> before the card is shown.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>When things go wrong</h3>
+      <div class="rows">
+        <p><strong>Unknown word:</strong> it asks which item, once, then remembers.</p>
+        <p><strong>A word fits two items:</strong> it asks which, every time.</p>
+        <p><strong>A part is missing:</strong> it asks only for that part, “Kitna?”.</p>
+        <p><strong>Quantity far above the usual:</strong> it asks “Pakka?” first, then the normal yes.</p>
+        <p><strong>Issue is more than the stock:</strong> the inventory refuses, the reason is spoken, nothing is saved.</p>
+        <p><strong>Noise or unclear speech:</strong> “Sunai nahi diya, phir se boliye.”</p>
+        <p><strong>A wrong entry was saved:</strong> “Last entry cancel” puts the stock back.</p>
+        <p><strong>Connection drops:</strong> the waiting entry is dropped, never half-saved.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span></span><span>Page 5</span></div>
+</section>
+
+<section>
+  <h1>How it reaches any inventory system</h1>
+  <h2>One button and one panel to embed. One small server to connect.</h2>
+  <div class="cols">
+    <div>
+      <p>TalkIMS is a voice layer that an existing inventory system adds to its own screen. It does not replace that system or keep its own copy of the stock.</p>
+      <ul>
+        <li><strong>The embed.</strong> A microphone button and a panel. On a wide screen it sits beside the host page, on a phone under it, and it never covers the stock table. The row an entry would change is highlighted in the host's own table.</li>
+        <li><strong>The connection is MCP,</strong> the Model Context Protocol, an open standard for giving an AI model a fixed set of tools in another system. The inventory system exposes six tools: list items, list suppliers, list machines, list entries, save entry, undo entry.</li>
+        <li><strong>A new inventory system needs only that server.</strong> The agent, the safety rules, the lesson and the learned words stay the same.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>The parts</h3>
+      <div class="rows">
+        <p><strong>Page and embed:</strong> plain HTML, CSS and JavaScript, served by a small Python web app.</p>
+        <p><strong>Audio:</strong> LiveKit, an open-source system for real-time audio, carries the worker's voice from the browser to the agent and the reply back.</p>
+        <p><strong>Voice agent:</strong> Python on the LiveKit Agents framework. One speech-to-speech model, Google's Gemini Live, takes audio in and gives audio out with no separate transcription step.</p>
+        <p><strong>Rules:</strong> plain Python with no model: the yes check, the read-back, the learned words, the lesson.</p>
+        <p><strong>Inventory:</strong> a sample inventory behind an MCP server, standing in for a real system.</p>
+      </div>
+      <p class="small" style="margin-top:8pt">All three services start with docker compose up. Without keys the page loads and voice shows “key not set”.</p>
+    </div>
+  </div>
+  <div class="foot"><span></span><span>Page 6</span></div>
+</section>
+
+<section>
+  <h1>What works today</h1>
+  <h2>A working prototype of one flow. Tested end to end with recorded speech, not yet on a factory floor.</h2>
+  <div class="cols">
+    <div class="box">
+      <h3>Built and tested</h3>
+      <ul>
+        <li>Receive, issue and produce entries by voice, with read-back and yes.</li>
+        <li>Unknown words asked once and remembered across sessions.</li>
+        <li>Refusal when stock is short, the “pakka” check for large quantities, and undo by voice.</li>
+        <li>The spoken first-time lesson.</li>
+        <li><strong>8 spoken scenarios</strong> run against the live agent with recorded Hindi speech; all 8 pass. <strong>57 unit tests</strong> cover the rules and the inventory.</li>
+        <li>Testing found the model sometimes answered a clear “haan” in its own words without saving. The code now acts on the worker's yes itself.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>Not done yet</h3>
+      <ul>
+        <li>Tested with a synthetic Hindi voice and one person at a desk. Not yet tested on a real factory floor, with real noise, or in Gujarati.</li>
+        <li>Numbers are sometimes misheard: in one test run “bees” (20) was heard as 2. The read-back caught it and nothing wrong was saved, but the worker had to repeat.</li>
+        <li>The inventory is a sample. No real inventory system is connected yet.</li>
+        <li>A new item cannot be added by voice. Scrap, dispatch and stock counts are not built.</li>
+        <li>It needs an internet connection. There is no offline mode.</li>
+        <li>One conversation at a time per agent process.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span></span><span>Page 7</span></div>
+</section>
+
+<section>
+  <h1>Users and addressable market</h1>
+  <h2>Who uses it, who pays, and how many there are.</h2>
+  <div class="cols">
+    <div>
+      <h3>Who uses it</h3>
+      <p>Floor workers, machine operators, storekeepers and supervisors in small factories. They speak Hindi or a regional language and work with their hands.</p>
+      <h3>Who pays</h3>
+      <p>The factory owner, through the inventory software they already buy. Our direct customer is the maker of that software, who embeds TalkIMS and resells it.</p>
+      <h3>Where we start</h3>
+      <p>Corrugated box and packaging factories. We know this trade from our own work, the items are few and repeat daily, and the floor vocabulary is strong.</p>
+    </div>
+    <div class="box">
+      <div class="rows">
+        <p><strong>All registered small businesses in India:</strong> over 5 crore enterprises on Udyam, the government's MSME registration portal, as reported in October 2026.</p>
+        <p><strong>Manufacturers among them, the full market for voice entry on the floor:</strong> about 1 crore, from Udyam's manufacturing registrations.</p>
+        <p><strong>Starting market, corrugated box makers:</strong> 10,000 to 15,000 factories, almost all MSMEs. Sources: the Ministry of MSME's sector report, and trade press quoting ICCMA, the box makers' association.</p>
+        <p><strong>Users in the starting market:</strong> over 6 lakh people work in these box factories, by the same trade press figures. The floor workers, operators and storekeepers among them are our users.</p>
+      </div>
+      <p style="margin-top:8pt"><strong>What we do not know yet:</strong> how many of these factories already use inventory software. Voice entry only helps a factory that has a system to enter into, so that share limits the early market. The pilot is meant to find it.</p>
+      <p class="small">Illustration only. We assume 12,000 box factories, 1,300 entries a month each (50 a day) and ₹4 an entry. That is about ₹75 crore a year of gross revenue if every factory used it, and about ₹3.7 crore at 5% of them, before our costs and the software maker's share.</p>
+    </div>
+  </div>
+  <div class="foot"><span></span><span>Page 8</span></div>
+</section>
+
+<section>
+  <h1>What it depends on</h1>
+  <h2>Third-party services, what they cost, and how they could fail. Prices are list prices read on 30 November 2026.</h2>
+  <div class="cols">
+    <div>
+      <div class="item"><p><strong>1. Gemini Live, from Google (model gemini-3.8-live).</strong> It hears the worker and speaks back.</p><p><strong>Cost:</strong> audio in $0.005 a minute, audio out $0.018 a minute. A free tier exists.</p><p><strong>Risk:</strong> Google can change the price, limit the rate or retire the model. An outage stops voice entirely. The worker's audio is sent to Google, which some owners may not accept. A new version of Google's software library broke our connection once during this build, so we fixed our build to the version that works.</p></div>
+      <div class="item"><p><strong>2. LiveKit Cloud.</strong> It carries audio between the browser and the agent and starts the agent for each conversation.</p><p><strong>Cost:</strong> billed per agent minute, a minute the agent spends in a conversation. Free plan: 1,000 agent minutes a month. Paid plan: from $50 a month with 5,000 agent minutes, then $0.01 a minute.</p><p><strong>Risk:</strong> a price change or outage of the hosted service. Lower risk than the model, because the LiveKit server and agent framework are open source and can be run on our own machine.</p></div>
+    </div>
+    <div>
+      <div class="item"><p><strong>3. MCP, the Model Context Protocol.</strong> The link between the agent and the inventory system.</p><p><strong>Cost:</strong> none. It is an open standard with open-source libraries.</p><p><strong>Risk:</strong> no vendor to fail. An inventory system without an MCP server needs one written: six small tools.</p></div>
+      <div class="item"><p><strong>4. The host inventory system.</strong> It holds the stock and accepts the entries.</p><p><strong>Cost:</strong> none to us.</p><p><strong>Risk:</strong> if it is down or refuses an entry, nothing is saved and the reason is spoken. The larger risk is commercial: a software maker may decline to embed us. Our own inventory software is the first channel so that the start does not depend on anyone else.</p></div>
+      <div class="item"><p><strong>5. Network and browser.</strong> The page needs internet, a microphone and a secure (HTTPS) address. One browser library loads from a public file server.</p><p><strong>Cost:</strong> the factory's own data connection.</p><p><strong>Risk:</strong> patchy shop-floor internet is the most likely everyday failure. The library will be packed into the app before a pilot.</p></div>
+    </div>
+  </div>
+  <p style="margin-top:4pt; font-size:11.5pt"><strong>Cost of one entry, our estimate.</strong> A clean 40-second entry is 0.67 agent minutes ($0.0067), 40 seconds of audio in ($0.0033) and about 12 seconds of audio out ($0.0036): <strong>about 1.4 US cents</strong>. Repeats, questions, the lesson and cancelled entries also cost money and are free to the factory, so we budget <strong>2 US cents per saved entry</strong>, about ₹1.8 at ₹90 to the dollar. A factory saving 50 entries a day over 26 days is 1,300 entries: <strong>about $26 a month</strong>. A one-factory pilot fits the free tiers (about 870 of the 1,000 free agent minutes); five factories need the $50 plan.</p>
+  <div class="foot"><span></span><span>Page 9</span></div>
+</section>
+
+<section>
+  <h1>If a dependency gets costly or stops</h1>
+  <h2>The design keeps each one replaceable, because the rules are ours and not the vendor's.</h2>
+  <div class="cols3">
+    <div class="box">
+      <h3>If the model gets expensive</h3>
+      <ul>
+        <li>End the conversation as soon as an entry is saved. Idle connected time is paid time.</li>
+        <li>Move to a cheaper live model, or to separate speech-to-text, a small text model and text-to-speech. LiveKit Agents supports both shapes and several providers.</li>
+        <li>A vendor's price rise squeezes a fixed price per entry. The price to factories is reviewed every quarter against our cost, and the planned ₹4 leaves room above the ₹1.8 budget.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>If the model stops or changes</h3>
+      <ul>
+        <li>The model is one setting in the agent. The yes check, the read-back, the lesson and the learned words are plain code and do not change with it.</li>
+        <li>Our 8 spoken scenarios are the acceptance test for any replacement: a new model must pass them before it serves a factory.</li>
+        <li>During an outage the page says voice is off and the worker uses the normal screen or paper. Nothing is half-saved.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>If LiveKit Cloud gets expensive or stops</h3>
+      <ul>
+        <li>Run the open-source LiveKit server ourselves on a cloud machine. The agent code is unchanged.</li>
+        <li>That removes the per-minute agent charge, which is about half the cost of a clean entry today, in exchange for the cost and work of running a server.</li>
+      </ul>
+      <h3>If owners will not send audio abroad</h3>
+      <ul>
+        <li>Offer a version with an India-hosted speech provider. This is not built.</li>
+      </ul>
+    </div>
+  </div>
+  <p style="margin-top:12pt"><strong>What we cannot remove:</strong> the product needs some speech model good at Indian languages mixed with English, and some internet on the floor. If neither is available, TalkIMS does not work and the factory falls back to what it does today.</p>
+  <div class="foot"><span></span><span>Page 10</span></div>
+</section>
+
+<section>
+  <h1>Launch plan</h1>
+  <h2>Prove it in one factory, then sell through the software factories already use.</h2>
+  <div class="cols">
+    <div>
+      <ol>
+        <li><strong>Weeks 1 to 4: one real floor.</strong> Put TalkIMS on a phone in one packaging factory known to our team, connected to the inventory software we are building for packaging manufacturers. Weeks are counted from the day the pilot starts. We go on only if, by week 4, workers save at least 30 entries a day by voice, fewer than 1 entry in 5 needs a repeat, and no wrong entry is saved.</li>
+        <li><strong>Weeks 5 to 10: fix what the floor shows.</strong> Noise, dialect, Gujarati, and the entries workers ask for next: scrap, dispatch, returns.</li>
+        <li><strong>Weeks 11 to 16: five factories, same trade.</strong> Reached through the first owner and the box makers' local associations and industrial clusters.</li>
+        <li><strong>After that: the embed for other inventory software.</strong> Start with open-source systems, where we can write the MCP server ourselves, then approach makers of inventory and accounting software used by small manufacturers.</li>
+      </ol>
+    </div>
+    <div class="box">
+      <h3>Why this order</h3>
+      <ul>
+        <li>We are building inventory software for this trade ourselves, so the first integration needs nobody's permission.</li>
+        <li>Box factories cluster by town. One owner who trusts it is the introduction to the next.</li>
+        <li>A software maker will embed TalkIMS only after seeing it survive a real floor.</li>
+      </ul>
+      <h3>How it makes money</h3>
+      <ul>
+        <li>A price per saved entry, planned at about ₹4 against a budgeted cost of about ₹1.8.</li>
+        <li>Sold to the factory inside its inventory software's bill; the software maker keeps a share.</li>
+        <li>The lesson, questions and cancelled entries are free to the factory.</li>
+      </ul>
+      <p class="small">The price is a plan and untested. No factory is paying today, and no factory or software maker has signed up.</p>
+    </div>
+  </div>
+  <div class="foot"><span></span><span>Page 11</span></div>
+</section>
+
+<section>
+  <h1>Summary</h1>
+  <h2>Problem and solution, users, dependencies and launch plan in one place.</h2>
+  <div class="cols">
+    <div>
+      <p><strong>Problem.</strong> In small Indian factories the people who move the stock do not record it, because inventory software is in English, needs typing and does not know the factory's own words. Stock data is late and wrong.</p>
+      <p><strong>Solution.</strong> TalkIMS lets the worker speak the entry in Hindi mixed with English, reads it back, and saves it only on their yes. Gujarati is set up and untested. It teaches first-time users by voice and learns each factory's vocabulary.</p>
+      <p><strong>Users and market.</strong> Floor workers in about 1 crore manufacturing MSMEs. We start with the 10,000 to 15,000 corrugated box makers and the 6 lakh people who work in them, sold through inventory software.</p>
+    </div>
+    <div>
+      <p><strong>Depends on.</strong> Gemini Live for speech and LiveKit for audio, at a budgeted 2 US cents an entry. Both are replaceable: LiveKit is open source, the model is one setting, and the rules that protect the data are our own code.</p>
+      <p><strong>Launch.</strong> One factory for four weeks with pass marks, five factories by week 16, then the embed for other inventory software over MCP.</p>
+      <p><strong>Today.</strong> A working prototype: three services, one command, 8 spoken scenarios and 57 unit tests passing. Not yet tried on a real floor.</p>
+      <p><strong>Code.</strong> github.com/wittyurchin/talkims</p>
+    </div>
+  </div>
+  <div class="foot"><span></span><span>Page 12</span></div>
+</section>
+</body></html>
