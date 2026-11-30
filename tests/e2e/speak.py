@@ -48,7 +48,8 @@ def speech(text: str) -> bytes:
 
 
 class Caller:
-    def __init__(self) -> None:
+    def __init__(self, lesson: bool = False) -> None:
+        self.lesson = lesson
         self.room = rtc.Room()
         self.source = rtc.AudioSource(RATE, 1)
         self.messages: list[dict] = []
@@ -56,7 +57,7 @@ class Caller:
         self.seen = 0
 
     async def join(self) -> None:
-        grant = httpx.post(f"{BASE}/api/token").raise_for_status().json()
+        grant = httpx.post(f"{BASE}/api/token", params={"practice": self.lesson}).raise_for_status().json()
 
         @self.room.on("data_received")
         def _data(packet: rtc.DataPacket) -> None:
@@ -251,6 +252,36 @@ async def tap_yes(caller: Caller) -> None:
     check(stock("B314") == before + 50, "stock went up by 50 after the tap")
 
 
+async def lesson(caller: Caller) -> None:
+    """A first-time worker is taught yes, no and cancel by voice, and nothing is saved."""
+    stock_before, entries_before = stock("K120"), stock("B314")
+    await caller.say("श्री पेपर्स से बीस रील एक सौ बीस जी एस एम क्राफ्ट पेपर आया")
+    card = (await caller.expect("card"))["card"]
+    check(card["lesson"] == "yes" and card["item_code"] == "K120", "practice card for K120, asks for a yes")
+    await caller.say("हाँ")
+    step = await caller.expect("lesson")
+    check(step["expects"] == "no", "after the yes, the lesson moves on to no")
+    check(stock("K120") == stock_before, "the yes saved nothing")
+
+    await caller.say("मशीन एक से पचास पीस थ्री प्लाई चौदह इंच बॉक्स बना")
+    card = (await caller.expect("card"))["card"]
+    check(card["lesson"] == "no" and card["item_code"] == "B314", "practice card for B314, asks for a no")
+    await caller.say("नहीं")
+    step = await caller.expect("lesson")
+    check(step["expects"] == "cancel", "after the no, the lesson moves on to cancel")
+
+    await caller.say("लास्ट एंट्री कैंसिल")
+    await caller.expect("practised")
+    check(stock("K120") == stock_before and stock("B314") == entries_before, "the lesson changed no stock")
+
+    await caller.say("बालाजी क्राफ्ट से दस रील एक सौ बीस जी एस एम क्राफ्ट पेपर आया")
+    card = (await caller.expect("card"))["card"]
+    check(not card["practice"], "the next card is a real one")
+    await caller.say("हाँ")
+    await caller.expect("saved")
+    check(stock("K120") == stock_before + 10, "the first real entry after the lesson is saved")
+
+
 SCENARIOS = {
     scenario.__name__: scenario
     for scenario in (
@@ -261,6 +292,7 @@ SCENARIOS = {
         large_quantity,
         cancel_last,
         tap_yes,
+        lesson,
     )
 }
 
@@ -269,10 +301,10 @@ async def main(names: list[str]) -> int:
     failed = []
     for name in names or list(SCENARIOS):
         print(f"\n=== {name}: {SCENARIOS[name].__doc__}")
-        caller = Caller()
+        caller = Caller(lesson=name == "lesson")
         try:
             await caller.join()
-            await asyncio.sleep(4)  # the agent joins, then greets
+            await asyncio.sleep(8 if name == "lesson" else 4)  # the agent joins, then greets
             await SCENARIOS[name](caller)
         except AssertionError as error:
             failed.append(name)

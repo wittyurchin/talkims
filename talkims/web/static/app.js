@@ -97,16 +97,52 @@ function line(kind, text) {
 function markRow(code) {
   pendingCode = code || "";
   for (const row of $("stock").rows) row.classList.toggle("pending", row.dataset.code === pendingCode);
-  const row = pendingCode && $("stock").querySelector(".pending");
-  if (row) row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  // Once the sheet has grown to hold the card, or the row is judged against
+  // the smaller sheet and left underneath it.
+  setTimeout(() => {
+    const row = pendingCode && $("stock").querySelector(".pending");
+    if (row) row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, 200);
 }
 
-function coach(tag, text, done) {
+// The lesson is drawn for someone who may not read: dots for how far along,
+// one large sign for what to do now. The words are there for a helper.
+const SIGNS = { say: "🗣️", yes: "✓", no: "✗", cancel: "↩", done: "✓" };
+let lesson = null;
+
+function coach(sign, text, done) {
   const box = $("coach");
   box.replaceChildren();
-  box.hidden = !text;
+  box.hidden = !sign;
   box.className = done ? "coach done" : "coach";
-  if (text) box.append(el("div", tag, "tag"), el("div", text, "do"));
+  if (!sign) return;
+  if (lesson && !done) {
+    const dots = el("div", undefined, "dots");
+    for (let step = 1; step <= lesson.total; step += 1) {
+      dots.append(el("span", undefined, step < lesson.step ? "dot past" : step === lesson.step ? "dot now" : "dot"));
+    }
+    dots.setAttribute("aria-label", `Step ${lesson.step} of ${lesson.total}`);
+    const skip = el("button", "Skip ⏭", "plain");
+    skip.type = "button";
+    skip.onclick = () => { send({ type: "skip" }); endLesson(); coach(); };
+    const head = el("div", undefined, "coach-head");
+    head.append(dots, skip);
+    box.append(head);
+  }
+  const row = el("div", undefined, "coach-row");
+  row.append(el("div", SIGNS[sign], `sign ${sign}`), el("div", text, "do"));
+  box.append(row);
+}
+
+function endLesson() {
+  lesson = null;
+  localStorage.setItem(GUIDED, "1");
+}
+
+function showLesson(message) {
+  lesson = message;
+  $("status").textContent = "Practice. Nothing will be saved.";
+  coach(message.expects === "cancel" ? "cancel" : "say", `“${message.sentence}”`);
 }
 
 function send(message) {
@@ -129,8 +165,8 @@ function showCard(card) {
   box.className = card.needs_pakka ? "card pakka" : "card";
   const quantity = el("div", String(card.quantity), "qty");
   quantity.append(" ", el("small", card.unit));
-  const yes = el("button", card.needs_pakka ? "Pakka" : "Haan / Yes", "big yes");
-  const no = el("button", "Nahi / No", "big");
+  const yes = el("button", card.needs_pakka ? "✓ Pakka" : "✓ Haan / Yes", "big yes");
+  const no = el("button", "✗ Nahi / No", "big");
   yes.type = no.type = "button";
   yes.onclick = () => send({ type: "yes" });
   no.onclick = () => send({ type: "no" });
@@ -138,7 +174,9 @@ function showCard(card) {
   buttons.append(no, yes);
   if (card.practice) {
     box.append(el("div", "PRACTICE", "tag"));
-    coach("Practice", "Card dekhiye. Sahi hai to “haan” boliye.");
+    // The button to say or press is the one that moves.
+    (card.lesson === "no" ? no : yes).classList.add("nudge");
+    coach(card.lesson === "no" ? "no" : "yes", card.lesson === "no" ? "“Nahi” boliye" : "“Haan” boliye");
   } else {
     coach();
   }
@@ -174,11 +212,12 @@ function fromAgent(message) {
     case "candidates": return showCandidates(message.word, message.items);
     case "words": return renderWords(message.words);
     case "cleared": return clearCard();
-    case "practice": return coach("Practice · kuch save nahi hoga", `Boliye: “${message.sentence}”`);
+    case "lesson": return showLesson(message);
     case "practised":
       clearCard();
-      localStorage.setItem(GUIDED, "1");
-      return coach("Practice ho gayi", "Kuch save nahi hua. Ab asli entry boliye.", true);
+      endLesson();
+      $("status").textContent = "Listening. Speak one entry.";
+      return coach("done", "Ab asli entry boliye.", true);
     case "refused": clearCard(); return line("said", `Not saved: ${message.reason}`);
     case "saved":
     case "cancelled": clearCard(); return reload();
@@ -214,6 +253,7 @@ async function stop(status) {
   const leaving = room;
   room = null;
   clearCard();
+  lesson = null;
   coach();
   if (leaving) await leaving.disconnect();
   setTalking(false, status);
@@ -253,6 +293,7 @@ async function start(practice = false) {
     await room.connect(grant.url, grant.token);
     await room.localParticipant.setMicrophoneEnabled(true);
     setTalking(true, practice ? "Practice. Nothing will be saved." : "Listening. Speak one entry.");
+    if (!practice) localStorage.setItem(GUIDED, "1");
   } catch (error) {
     await stop(`Could not start: ${error.message}`);
   }
@@ -261,10 +302,15 @@ async function start(practice = false) {
 // A first-time worker meets the guide before the microphone.
 $("mic").onclick = () => {
   if (room) return stop("");
-  if (!localStorage.getItem(GUIDED) && $("guide").hidden) return showGuide(true);
+  // First time, the lesson is spoken. The written guide is what is left
+  // when voice is off.
+  if (!localStorage.getItem(GUIDED)) return voice.ready ? start(true) : showGuide($("guide").hidden);
   return start();
 };
-$("help").onclick = () => showGuide($("guide").hidden);
+$("help").onclick = () => {
+  if (room) return send({ type: "teach" });
+  return voice.ready ? start(true) : showGuide($("guide").hidden);
+};
 $("practice").onclick = () => start(true);
 $("skip").onclick = () => { localStorage.setItem(GUIDED, "1"); start(); };
 $("close").onclick = () => { $("status").textContent = ""; showGuide(false); openPanel(false); };

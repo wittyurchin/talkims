@@ -206,6 +206,58 @@ def examples(catalog: Catalog) -> list[dict]:
     ]
 
 
+LESSON_STEPS = ("yes", "no", "cancel")
+
+
+@dataclass
+class Lesson:
+    """A first-time worker's spoken lesson: three things, each learned by doing
+    it once. Nothing in it is saved. `expects` is what the worker does next."""
+
+    received: str
+    produced: str
+    step: int = 0
+
+    SAY_NO = "Is baar nahi boliye, taaki entry hat jaye."
+    SAY_CANCEL = "Abhi boliye: last entry cancel."
+    NOT_CANCELLED = "Yeh practice hai, kuch cancel nahi hua."
+    DONE = "Shabash, aapne seekh liya. Practice mein kuch save nahi hua. Ab asli entry boliye."
+
+    @property
+    def expects(self) -> str:
+        return LESSON_STEPS[self.step]
+
+    def intro(self) -> str:
+        return (
+            "Namaste. Chaliye seekhte hain, kuch save nahi hoga. "
+            f"Maal aaye to aise boliye: {self.received}. Ab aap boliye."
+        )
+
+    def again(self) -> str:
+        return f"Koi baat nahi. Phir se boliye: {self.received}."
+
+    def read_back(self, sentence: str) -> str:
+        if self.expects == "no":
+            return f"{sentence} Maan lijiye yeh galat hai. Nahi boliye."
+        return f"{sentence} Sahi ho to haan boliye."
+
+    def advance(self) -> str:
+        """Move to the next thing to learn; the sentence that introduces it."""
+        self.step += 1
+        if self.expects == "no":
+            return f"Shabash. Ab galat entry rokna seekhiye. Boliye: {self.produced}."
+        return (
+            "Bahut badhiya, entry hat gayi. Aakhri baat: galat entry save ho jaye "
+            "to boliye, last entry cancel. Ab boliye."
+        )
+
+    def page(self) -> dict:
+        """What the page draws: which step, and the words to say, for whoever can read."""
+        say = {"yes": self.received, "no": self.produced, "cancel": "Last entry cancel"}
+        return {"step": self.step + 1, "total": len(LESSON_STEPS), "expects": self.expects,
+                "sentence": say[self.expects]}
+
+
 ASK_PHRASES = {
     "type": "Aaya, issue hua, ya bana?",
     "item": "Kaun sa item?",
@@ -334,6 +386,10 @@ HOW A TURN GOES
    reject_entry at once and say what it returns; do not ask what to correct.
 6. "Last entry cancel" or "pichhli entry cancel": call cancel_last and say
    what it returns.
+8. When the worker asks how to use this or to be taught ("kaise bolun",
+   "sikhao", "samajh nahi aaya"): call start_lesson and say what it returns.
+   During a lesson the tools tell you each next sentence; keep calling them
+   exactly as in a real entry.
 7. Asked how much stock there is: call list_items and say the stock.
 
 RULES THAT OVERRIDE EVERYTHING

@@ -136,24 +136,46 @@ def test_a_word_from_an_items_own_name_is_not_learned(talk):
     assert talk.words.load() == {}
 
 
-def test_a_practice_yes_saves_nothing_and_the_next_entry_is_real(talk):
-    talk.practice = True
-    run(worker.propose_entry, talk, type="received", item_code="K120", quantity=20, party="Balaji Kraft")
-    assert talk.room.shown[-1]["card"]["practice"] is True
-    talk.turns.heard("haan")
-    said = run(worker.confirm_entry, talk)
-    assert "NOT saved" in said
-    assert stock(talk, "K120") == 100
-    assert talk.room.shown[-1]["type"] == "practised"
+def test_the_lesson_teaches_yes_no_and_cancel_and_saves_nothing(talk):
+    talk.store.save_entry("received", "K150", 5, "Balaji Kraft")
+    intro = asyncio.run(talk.begin_lesson())
+    assert "Shree Papers se bees reel 120 GSM kraft paper aaya" in intro
+    assert talk.room.shown[-1] == {
+        "type": "lesson", "step": 1, "total": 3, "expects": "yes",
+        "sentence": "Shree Papers se bees reel 120 GSM kraft paper aaya",
+    }
 
-    run(worker.propose_entry, talk, type="received", item_code="K120", quantity=20, party="Balaji Kraft")
+    asked = run(worker.propose_entry, talk, type="received", item_code="K120", quantity=20, party="Shree Papers")
+    assert "Sahi ho to haan boliye." in asked
+    assert talk.room.shown[-1]["card"]["lesson"] == "yes"
+    talk.turns.heard("haan")
+    assert "Ab galat entry rokna seekhiye" in run(worker.confirm_entry, talk)
+    assert stock(talk, "K120") == 100
+
+    asked = run(worker.propose_entry, talk, type="produced", item_code="B314", quantity=50, party="Machine 1")
+    assert "Nahi boliye." in asked
+    talk.turns.heard("haan")
+    assert "Is baar nahi boliye" in run(worker.confirm_entry, talk)
+    assert talk.pending is not None
+    assert "last entry cancel" in run(worker.reject_entry, talk)
+    assert talk.room.shown[-1]["expects"] == "cancel"
+
+    assert "Abhi boliye: last entry cancel." in run(
+        worker.propose_entry, talk, type="received", item_code="K120", quantity=20, party="Shree Papers"
+    )
+    assert "Ab asli entry boliye." in run(worker.cancel_last, talk)
+    assert talk.room.shown[-1]["type"] == "practised"
+    assert talk.lesson is None
+    assert stock(talk, "K150") == 105 and stock(talk, "B314") == 100
+
+    run(worker.propose_entry, talk, type="received", item_code="K120", quantity=20, party="Shree Papers")
     talk.turns.heard("haan")
     run(worker.confirm_entry, talk)
     assert stock(talk, "K120") == 120
 
 
-def test_practice_cancels_no_real_entry(talk):
-    talk.store.save_entry("received", "K120", 20, "Balaji Kraft")
-    talk.practice = True
-    run(worker.cancel_last, talk)
-    assert stock(talk, "K120") == 120
+def test_a_no_in_the_first_lesson_step_asks_for_the_sentence_again(talk):
+    asyncio.run(talk.begin_lesson())
+    run(worker.propose_entry, talk, type="received", item_code="K120", quantity=20, party="Shree Papers")
+    assert "Phir se boliye: Shree Papers" in run(worker.reject_entry, talk)
+    assert talk.lesson.expects == "yes"

@@ -35,6 +35,8 @@ READ_ONLY_TOOLS = ["list_items", "list_suppliers", "list_machines"]
 #: already acted on the audio, so a yes is waited for this long before the
 #: check gives up and the model asks again.
 ANSWER_WAIT_S = 2.5
+#: How long the model has to act on a clear yes before the code does it.
+YES_NET_S = 4.0
 
 
 @dataclass
@@ -48,8 +50,11 @@ class Conversation:
     pending: core.Pending | None = None
     asking_word: str = ""
     tapped_yes: bool = False
-    #: A first-time worker's trial run: the whole flow, and the yes saves nothing.
-    practice: bool = False
+    #: Set while a first-time worker is being taught: the same tools run, and
+    #: nothing reaches the inventory.
+    lesson: core.Lesson | None = None
+    #: Counts answers acted on, so a yes the model let pass can be told apart.
+    handled: int = 0
 
     async def show(self, kind: str, **fields: Any) -> None:
         """Tell the page what to show."""
@@ -62,14 +67,34 @@ class Conversation:
     async def show_card(self) -> None:
         assert self.pending is not None
         card = self.pending.as_card(self.catalog)
-        await self.show("card", card={**card, "practice": self.practice})
+        lesson = self.lesson.expects if self.lesson else ""
+        await self.show("card", card={**card, "practice": bool(lesson), "lesson": lesson})
+
+    async def begin_lesson(self) -> str:
+        sentences = {example["type"]: example["sentence"] for example in core.examples(self.catalog)}
+        if not sentences:
+            return say("Boliye.")
+        self.pending = None
+        self.lesson = core.Lesson(sentences["received"], sentences["produced"])
+        await self.show("cleared")
+        await self.show("lesson", **self.lesson.page())
+        return "This is a lesson; nothing is saved. " + say(self.lesson.intro())
+
+    async def next_lesson_step(self) -> str:
+        assert self.lesson is not None
+        self.pending = None
+        await self.show("cleared")
+        line = self.lesson.advance()
+        await self.show("lesson", **self.lesson.page())
+        return "Practice, NOT saved. " + say(line)
 
     def question(self) -> str:
         """The sentence for the pending entry: the pakka check first, then the read-back."""
         assert self.pending is not None
         if not self.pending.checked:
             return core.pakka_question(self.pending, self.catalog)
-        return core.read_back(self.pending, self.catalog)
+        sentence = core.read_back(self.pending, self.catalog)
+        return self.lesson.read_back(sentence) if self.lesson else sentence
 
     async def worker_said_yes(self) -> bool:
         """Whether the worker's own words since the last question are a yes."""
@@ -89,6 +114,7 @@ class Conversation:
         pending = self.pending
         if pending is None:
             return "Nothing is waiting to be saved. Ask the worker to say the entry again."
+        self.handled += 1
         if not pending.checked:
             pending.checked = True
             await self.show_card()
@@ -97,13 +123,10 @@ class Conversation:
                 + say(core.read_back(pending, self.catalog))
                 + " When the worker answers yes to that, call confirm_entry again."
             )
-        if self.practice:
-            self.pending = None
-            self.practice = False
-            await self.show("practised")
-            return "Practice entry, NOT saved. " + say(
-                "Bahut badhiya. Yeh practice thi, kuch save nahi hua. Ab asli entry boliye."
-            )
+        if self.lesson:
+            if self.lesson.expects == "no":
+                return "Keep the entry waiting. " + say(core.Lesson.SAY_NO)
+            return await self.next_lesson_step()
         try:
             result = await inv_client.call(
                 "save_entry",
@@ -125,9 +148,12 @@ class Conversation:
         return "Saved. " + say("Save ho gaya.")
 
     async def drop(self) -> str:
+        self.handled += 1
+        if self.lesson and self.lesson.expects == "no":
+            return await self.next_lesson_step()
         self.pending = None
         await self.show("cleared")
-        return say("Phir se boliye.")
+        return say(self.lesson.again() if self.lesson else "Phir se boliye.")
 
 
 def say(sentence: str) -> str:
@@ -147,6 +173,8 @@ async def propose_entry(
         party: The supplier for a receipt, the machine otherwise.
     """
     talk = context.userdata
+    if talk.lesson and talk.lesson.expects == "cancel":
+        return "Not recorded. " + say(core.Lesson.SAY_CANCEL)
     asked = core.propose(talk.catalog, type, item_code, quantity, party)
     if asked.pending is None:
         return f"Not recorded: the {asked.ask} is missing or unknown. " + say(
@@ -230,8 +258,12 @@ async def teach_word(context: RunContext[Conversation], word: str, item_code: st
 async def cancel_last(context: RunContext[Conversation]) -> str:
     """Cancel the newest saved entry and put its stock back."""
     talk = context.userdata
-    if talk.practice:
-        return say("Yeh practice hai, kuch cancel nahi hua.")
+    if talk.lesson:
+        if talk.lesson.expects != "cancel":
+            return say(core.Lesson.NOT_CANCELLED)
+        talk.lesson = None
+        await talk.show("practised")
+        return "Lesson over; entries are real from now. " + say(core.Lesson.DONE)
     try:
         result = await inv_client.call("undo_entry")
     except inv_client.InventoryUnavailable:
@@ -243,7 +275,13 @@ async def cancel_last(context: RunContext[Conversation]) -> str:
     return say(f"Cancel ho gaya: {entry['quantity']} {entry['unit']}, {entry['item_name']}.")
 
 
-TOOLS = [propose_entry, confirm_entry, reject_entry, ask_item, teach_word, cancel_last]
+@function_tool
+async def start_lesson(context: RunContext[Conversation]) -> str:
+    """Teach the worker how to speak an entry. Call when they ask how to use this."""
+    return await context.userdata.begin_lesson()
+
+
+TOOLS = [propose_entry, confirm_entry, reject_entry, ask_item, teach_word, cancel_last, start_lesson]
 
 
 def described(words: dict[str, str], catalog: core.Catalog) -> list[dict]:
@@ -297,11 +335,23 @@ async def entrypoint(ctx: JobContext) -> None:
         userdata=talk,
     )
 
+    async def _yes_left_unanswered(pending: core.Pending, handled: int) -> None:
+        """Now and then the model answers a clear yes in its own words ("entry
+        done") and calls nothing, which would tell the worker a thing is saved
+        that is not. The yes is the worker's, so the code acts on it."""
+        await asyncio.sleep(YES_NET_S)
+        if talk.pending is pending and talk.handled == handled:
+            logger.warning("the model let a yes pass; acting on it")
+            await session.interrupt()
+            session.generate_reply(instructions=await talk.confirm())
+
     @session.on("user_input_transcribed")
     def _heard(event: Any) -> None:
         if event.is_final:
             talk.turns.heard(event.transcript)
             asyncio.create_task(talk.show("heard", text=event.transcript))
+            if talk.pending is not None and core.is_yes(event.transcript):
+                asyncio.create_task(_yes_left_unanswered(talk.pending, talk.handled))
 
     @session.on("conversation_item_added")
     def _said(event: Any) -> None:
@@ -322,6 +372,13 @@ async def entrypoint(ctx: JobContext) -> None:
             session.generate_reply(instructions=await talk.confirm())
         elif kind == "no" and talk.pending is not None:
             session.generate_reply(instructions=await talk.drop())
+        elif kind == "teach":
+            session.generate_reply(instructions=await talk.begin_lesson())
+        elif kind == "skip" and talk.lesson is not None:
+            talk.lesson = None
+            talk.pending = None
+            await talk.show("cleared")
+            session.generate_reply(instructions=say("Boliye."))
         elif kind == "pick" and message.get("code") in catalog.items:
             code = message["code"]
             name = catalog.items[code]["name"]
@@ -356,17 +413,11 @@ async def entrypoint(ctx: JobContext) -> None:
         ),
         room=ctx.room,
     )
-    # The page asks for a practice run in its token, so it is known before the
+    # The page asks for the lesson in its token, so it is known before the
     # first word is spoken.
     worker = await ctx.wait_for_participant()
-    tryout = core.examples(catalog)
-    if worker.attributes.get("practice") == "1" and tryout:
-        talk.practice = True
-        sentence = tryout[0]["sentence"]
-        await talk.show("practice", sentence=sentence)
-        session.generate_reply(
-            instructions=say(f"Yeh practice hai, kuch save nahi hoga. Boliye: {sentence}.")
-        )
+    if worker.attributes.get("practice") == "1":
+        session.generate_reply(instructions=await talk.begin_lesson())
     else:
         session.generate_reply(instructions=say("Boliye."))
 

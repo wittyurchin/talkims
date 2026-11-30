@@ -37,8 +37,10 @@ Without them the page says "Voice is off: key not set". Use Chrome; the micropho
 
 ## First time and layout
 
-- **First tap on Bolo** opens a short guide: three example sentences made from this inventory's own items, suppliers and machines, then how to answer the card and how to cancel. "Kaise bolein?" opens it again at any time.
-- **Practice karein** runs the whole flow by voice with the agent, and the yes saves nothing. The agent learns it is a practice from the room token, so the page cannot switch a real conversation to practice. The first real entry follows in the same conversation.
+- **First tap on Bolo starts a spoken lesson**, for a worker who may not read. The agent teaches three things by having the worker do each once: say an entry and answer "haan", stop a wrong entry with "nahi", and undo with "last entry cancel". Nothing in the lesson reaches the inventory, and the first real entry follows in the same conversation.
+- **The page draws the lesson, it does not write it**: dots for progress, one large sign for what to do now, and the button to say or press pulses.
+- **Help is by voice too**: saying "kaise bolun" or "sikhao", or tapping Seekhein, starts the lesson at any time.
+- The agent learns a conversation is a lesson from the room token. Without voice keys the first tap shows a written guide instead.
 - **The embed never covers the host page.** On a wide screen it is a column beside the page; on a phone it is a sheet under it, and the page is padded by the sheet's height. The row an entry would change is marked in the host's own stock table.
 
 ## How it works
