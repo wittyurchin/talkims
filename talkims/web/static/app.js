@@ -124,7 +124,12 @@ function coach(sign, text, done) {
     dots.setAttribute("aria-label", `Step ${lesson.step} of ${lesson.total}`);
     const skip = el("button", "Skip ⏭", "plain");
     skip.type = "button";
-    skip.onclick = () => { send({ type: "skip" }); endLesson(); coach(); };
+    skip.onclick = () => {
+      send({ type: "skip" });
+      endLesson();
+      coach();
+      $("status").textContent = "Listening. Speak one entry.";
+    };
     const head = el("div", undefined, "coach-head");
     head.append(dots, skip);
     box.append(head);
