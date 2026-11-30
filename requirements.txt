@@ -1,0 +1,8 @@
+livekit-agents[mcp]>=1.8,<2
+livekit-plugins-google>=1.8,<2
+mcp>=1.12,<2
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+# 3.x talks to an API version where the Gemini Live models are not served: the
+# connection is refused with HTTP 404. Lift this only after a Live connect works.
+google-genai>=2.22,<3

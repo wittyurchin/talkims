@@ -1,0 +1,43 @@
+# One command starts all three parts: `docker compose up --build`.
+# The page opens at http://localhost:3000 with or without keys. Speaking
+# needs the four keys in .env (see .env.example); without them the page
+# shows "key not set" and the voice agent waits.
+services:
+  inventory:
+    build: .
+    command: python -m talkims.inventory.server
+    environment:
+      INVENTORY_PORT: "8100"
+
+  web:
+    build: .
+    command: uvicorn talkims.web.app:app --host 0.0.0.0 --port 3000
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      INVENTORY_MCP_URL: http://inventory:8100/mcp
+      TALKIMS_DATA_DIR: /data
+    volumes:
+      - data:/data
+    depends_on:
+      - inventory
+
+  agent:
+    build: .
+    command: python -m talkims.agent
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      INVENTORY_MCP_URL: http://inventory:8100/mcp
+      TALKIMS_DATA_DIR: /data
+    volumes:
+      - data:/data
+    depends_on:
+      - inventory
+
+volumes:
+  data:

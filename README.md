@@ -1,0 +1,79 @@
+# TalkIMS
+
+Stock entries by voice, for factory floor workers who cannot use the inventory software.
+
+A worker taps one button and says it their own way, in Hindi or Gujarati:
+"Balaji Kraft se bees reel kraft aaya", or "machine do se paanch sau badi patti ban gayi".
+TalkIMS works out the entry, reads it back, and saves it to the inventory system only after a spoken yes.
+When it hears a word it does not know, such as "badi patti", it asks once which item that is and remembers the answer for the whole factory.
+
+Built for India Runs on Voice (Scaler × Wispr Flow), theme: Livelihoods and small business.
+
+## Run it
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:3000. The page, the stock table and today's entries work with no keys and no `.env` file.
+
+Speaking needs four keys. Copy `.env.example` to `.env`, fill it in, and run the command again:
+
+| Key | From |
+|---|---|
+| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | A LiveKit project (LiveKit Cloud has a free tier) |
+| `GOOGLE_API_KEY` | Google AI Studio, for Gemini Live |
+
+Without them the page says "Voice is off: key not set". Use Chrome; the microphone needs `localhost` or HTTPS.
+
+## Try it
+
+1. Tap **Bolo** and wait for "Boliye."
+2. Say "Balaji Kraft se bees reel kraft aaya." There are two kraft papers, so it asks which one.
+3. Say "machine do se paanch sau badi patti ban gayi." It asks what "badi patti" is; say or tap "3-ply box 12 inch". It reads the entry back.
+4. Say "haan". It says "Save ho gaya" and the stock of that box goes from 100 to 600.
+5. Say the same sentence again. It no longer asks about "badi patti".
+6. Say "last entry cancel" to undo the newest entry.
+
+## How it works
+
+```
+ Page (browser)  <-- audio + data messages -->  Voice agent  <-- MCP -->  Inventory system
+ talkims/web/static                              talkims/agent             talkims/inventory
+```
+
+- **Inventory system** (`talkims/inventory/`): a sample inventory with four items, exposed as an MCP server with six tools: `list_items`, `list_suppliers`, `list_machines`, `list_entries`, `save_entry`, `undo_entry`. It refuses an entry it should not take, for example issuing more paper than is in stock. Any inventory system that offers these tools over MCP can take its place.
+- **Voice agent** (`talkims/agent/`): a LiveKit agent that hears and speaks through Gemini Live. `core.py` holds the rules and has no LiveKit in it; `worker.py` carries messages.
+- **Page** (`talkims/web/`): a FastAPI app and one page. The microphone button and panel are the embed; the stock table around them stands in for the host inventory system's own screen.
+
+### What keeps an entry from being saved by mistake
+
+- The model can read the inventory's lists and nothing else. Only code calls `save_entry` and `undo_entry`.
+- The model proposes an entry; code checks it against the inventory's lists and builds the sentence that is read back.
+- A save needs two listeners to agree. The model hears a yes in the audio, and the transcript of the worker's last turn must not say otherwise: a word that takes a yes back refuses it ("haan, lekin quantity galat hai" is not a yes), and so does a long answer with no yes in it, or silence. A tap on Yes counts the same as the spoken word.
+- The transcriber is told the languages and this factory's own vocabulary (item names, suppliers, learned words), so a short "haan" or "badi patti" is written down correctly.
+- A quantity above the item's usual maximum needs its own "pakka" first.
+
+## Tests
+
+```bash
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
+.venv/bin/python -m pytest
+```
+
+The tests cover the inventory rules, the voice entry rules and the agent's tools against the sample inventory.
+
+The spoken conversation is tested by a caller that joins a room like the page does, speaks Hindi sentences with the Mac's Hindi voice, and checks what the agent shows and saves. It needs the app running with its keys, and macOS:
+
+```bash
+docker compose down -v && docker compose up --build -d
+.venv/bin/python tests/e2e/speak.py
+```
+
+Seven scenarios: an unknown word taught and saved, a learned word then a no, an ambiguous word then a corrected yes, an issue the inventory refuses, a large quantity, cancel, and a tap on Yes.
+
+## Limits
+
+- One conversation at a time, and the sample inventory keeps its data in memory: restarting it resets the stock. Learned factory words are kept.
+- Speech recognition is Gemini Live's. It can mishear a number (in testing, "bees" was once heard as 2); the read-back before every save is the guard. In a very noisy shed it will ask to repeat more often.
+- `google-genai` is held below 3: the newer versions cannot reach the Gemini Live models with an AI Studio key.

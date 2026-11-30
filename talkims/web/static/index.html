@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TalkIMS: stock by voice</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>TalkIMS</h1>
+    <p>Sample inventory system. Stock entries are made by speaking.</p>
+  </header>
+
+  <main>
+    <p id="notice" class="notice" hidden></p>
+
+    <section aria-labelledby="stock-title">
+      <h2 id="stock-title">Stock</h2>
+      <table>
+        <thead><tr><th>Item</th><th>Code</th><th class="num">In stock</th></tr></thead>
+        <tbody id="stock"><tr><td colspan="3">Loading…</td></tr></tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="entries-title">
+      <h2 id="entries-title">Today's entries</h2>
+      <ul id="entries" class="entries"><li class="empty">No entries yet.</li></ul>
+    </section>
+
+    <section aria-labelledby="words-title">
+      <h2 id="words-title">This factory's words</h2>
+      <ul id="words" class="words"><li class="empty">None learned yet.</li></ul>
+    </section>
+  </main>
+
+  <!-- The embed: one button and one panel. Everything above is the host page. -->
+  <aside id="panel" class="panel" hidden aria-live="polite">
+    <div id="status" class="status"></div>
+    <ol id="talk" class="talk"></ol>
+    <div id="card" class="card" hidden></div>
+    <div id="candidates" class="candidates" hidden></div>
+  </aside>
+  <button id="mic" class="mic" type="button" aria-pressed="false">
+    <span class="mic-dot" aria-hidden="true"></span><span id="mic-label">Bolo</span>
+  </button>
+
+  <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.23.0/dist/livekit-client.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
