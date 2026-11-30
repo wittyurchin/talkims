@@ -122,3 +122,14 @@ def test_the_transcribers_marks_are_not_shown_as_speech():
 def test_the_vocabulary_holds_the_factorys_items_and_own_words(catalog):
     phrases = core.vocabulary(catalog, {"badi patti": "B312"})
     assert {"3-ply box 12 inch", "Balaji Kraft", "Machine 2", "badi patti", "हाँ"} <= set(phrases)
+
+
+def test_guide_examples_use_only_what_the_inventory_has():
+    from talkims.inventory.store import Store
+
+    store = Store()
+    catalog = core.Catalog.build(store.list_items(), store.suppliers, store.machines)
+    received, issued, produced = core.examples(catalog)
+    assert received["sentence"] == "Shree Papers se bees reel 120 GSM kraft paper aaya"
+    assert "Machine 1" in issued["sentence"] and "Machine 1" in produced["sentence"]
+    assert core.examples(core.Catalog.build([], [], [])) == []

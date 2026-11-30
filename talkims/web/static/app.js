@@ -9,6 +9,8 @@ const $ = (id) => document.getElementById(id);
 let room = null;
 let voice = { ready: false, missing: [] };
 let lastStock = {};
+let pendingCode = "";
+const GUIDED = "talkims.guided";
 
 function el(tag, text, className) {
   const node = document.createElement(tag);
@@ -33,11 +35,13 @@ function renderStock(items) {
   body.replaceChildren();
   for (const item of items) {
     const row = el("tr");
+    row.dataset.code = item.code;
     row.append(el("td", item.name), el("td", item.code));
     const stock = el("td", String(item.stock), "num");
     stock.append(" ", el("small", item.unit));
     row.append(stock);
-    if (item.code in lastStock && lastStock[item.code] !== item.stock) row.className = "changed";
+    if (item.code in lastStock && lastStock[item.code] !== item.stock) row.classList.add("changed");
+    if (item.code === pendingCode) row.classList.add("pending");
     lastStock[item.code] = item.stock;
     body.append(row);
   }
@@ -88,6 +92,23 @@ function line(kind, text) {
   $("panel").scrollTop = $("panel").scrollHeight;
 }
 
+// The row an entry would change is marked in the host page's own table, so
+// the worker checks the card against the stock it is about to move.
+function markRow(code) {
+  pendingCode = code || "";
+  for (const row of $("stock").rows) row.classList.toggle("pending", row.dataset.code === pendingCode);
+  const row = pendingCode && $("stock").querySelector(".pending");
+  if (row) row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+function coach(tag, text, done) {
+  const box = $("coach");
+  box.replaceChildren();
+  box.hidden = !text;
+  box.className = done ? "coach done" : "coach";
+  if (text) box.append(el("div", tag, "tag"), el("div", text, "do"));
+}
+
 function send(message) {
   if (!room) return;
   const bytes = new TextEncoder().encode(JSON.stringify(message));
@@ -95,6 +116,7 @@ function send(message) {
 }
 
 function clearCard() {
+  markRow("");
   $("card").hidden = true;
   $("card").replaceChildren();
   $("candidates").hidden = true;
@@ -114,6 +136,13 @@ function showCard(card) {
   no.onclick = () => send({ type: "no" });
   const buttons = el("div", undefined, "buttons");
   buttons.append(no, yes);
+  if (card.practice) {
+    box.append(el("div", "PRACTICE", "tag"));
+    coach("Practice", "Card dekhiye. Sahi hai to “haan” boliye.");
+  } else {
+    coach();
+  }
+  markRow(card.item_code);
   box.append(
     quantity,
     el("div", card.item_name, "item"),
@@ -145,28 +174,53 @@ function fromAgent(message) {
     case "candidates": return showCandidates(message.word, message.items);
     case "words": return renderWords(message.words);
     case "cleared": return clearCard();
+    case "practice": return coach("Practice · kuch save nahi hoga", `Boliye: “${message.sentence}”`);
+    case "practised":
+      clearCard();
+      localStorage.setItem(GUIDED, "1");
+      return coach("Practice ho gayi", "Kuch save nahi hua. Ab asli entry boliye.", true);
     case "refused": clearCard(); return line("said", `Not saved: ${message.reason}`);
     case "saved":
     case "cancelled": clearCard(); return reload();
   }
 }
 
+function openPanel(open) {
+  $("panel").hidden = !open;
+  document.body.classList.toggle("embed-open", open);
+}
+
+function showGuide(show) {
+  $("guide").hidden = !show;
+  $("help").setAttribute("aria-expanded", String(show));
+  // Mid-conversation the guide is a reminder; it starts nothing.
+  $("guide-buttons").hidden = $("guide-note").hidden = Boolean(room);
+  // Reading the guide is the one time the sheet may take most of a phone.
+  document.body.classList.toggle("guide-open", show);
+  if (show) openPanel(true);
+  else if (!room && !$("status").textContent) openPanel(false);
+}
+
 function setTalking(on, status) {
   $("mic").setAttribute("aria-pressed", String(on));
   $("mic-label").textContent = on ? "Stop" : "Bolo";
   $("status").textContent = status || "";
-  $("panel").hidden = !on && !status;
+  $("close").hidden = on;
+  if (on) showGuide(false);
+  openPanel(on || Boolean(status) || !$("guide").hidden);
 }
 
 async function stop(status) {
   const leaving = room;
   room = null;
   clearCard();
+  coach();
   if (leaving) await leaving.disconnect();
   setTalking(false, status);
 }
 
-async function start() {
+async function start(practice = false) {
+  showGuide(false);
   if (!voice.ready) {
     setTalking(false, `Voice is off: key not set (${voice.missing.join(", ")}). Add them to .env and restart.`);
     return;
@@ -179,7 +233,7 @@ async function start() {
   $("talk").replaceChildren();
   try {
     const { Room, RoomEvent, Track } = window.LivekitClient;
-    const grant = await fetch("/api/token", { method: "POST" }).then((r) => {
+    const grant = await fetch(`/api/token?practice=${practice}`, { method: "POST" }).then((r) => {
       if (!r.ok) throw new Error("no token");
       return r.json();
     });
@@ -198,18 +252,40 @@ async function start() {
     });
     await room.connect(grant.url, grant.token);
     await room.localParticipant.setMicrophoneEnabled(true);
-    setTalking(true, "Listening. Speak one entry.");
+    setTalking(true, practice ? "Practice. Nothing will be saved." : "Listening. Speak one entry.");
   } catch (error) {
     await stop(`Could not start: ${error.message}`);
   }
 }
 
-$("mic").onclick = () => (room ? stop("") : start());
+// A first-time worker meets the guide before the microphone.
+$("mic").onclick = () => {
+  if (room) return stop("");
+  if (!localStorage.getItem(GUIDED) && $("guide").hidden) return showGuide(true);
+  return start();
+};
+$("help").onclick = () => showGuide($("guide").hidden);
+$("practice").onclick = () => start(true);
+$("skip").onclick = () => { localStorage.setItem(GUIDED, "1"); start(); };
+$("close").onclick = () => { $("status").textContent = ""; showGuide(false); openPanel(false); };
+
+// The page is padded by the embed's own size, so it must know that size.
+new ResizeObserver(() => {
+  const open = document.body.classList.contains("embed-open");
+  document.documentElement.style.setProperty("--embed-h", `${open ? $("embed").offsetHeight : 0}px`);
+}).observe($("embed"));
+
+async function loadGuide() {
+  try {
+    const examples = await getJson("/api/guide");
+    $("examples").replaceChildren(...examples.map((example) => el("li", example.sentence)));
+  } catch { /* the steps still read without examples */ }
+}
 
 (async () => {
   try {
     voice = await getJson("/api/voice");
     if (!voice.ready) notice(`Voice is off: key not set (${voice.missing.join(", ")}). The page works; speaking needs the keys in .env.`);
   } catch { /* shown by reload */ }
-  await reload();
+  await Promise.all([reload(), loadGuide()]);
 })();

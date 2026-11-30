@@ -48,6 +48,8 @@ class Conversation:
     pending: core.Pending | None = None
     asking_word: str = ""
     tapped_yes: bool = False
+    #: A first-time worker's trial run: the whole flow, and the yes saves nothing.
+    practice: bool = False
 
     async def show(self, kind: str, **fields: Any) -> None:
         """Tell the page what to show."""
@@ -59,7 +61,8 @@ class Conversation:
 
     async def show_card(self) -> None:
         assert self.pending is not None
-        await self.show("card", card=self.pending.as_card(self.catalog))
+        card = self.pending.as_card(self.catalog)
+        await self.show("card", card={**card, "practice": self.practice})
 
     def question(self) -> str:
         """The sentence for the pending entry: the pakka check first, then the read-back."""
@@ -93,6 +96,13 @@ class Conversation:
                 "Quantity checked, NOT saved yet. "
                 + say(core.read_back(pending, self.catalog))
                 + " When the worker answers yes to that, call confirm_entry again."
+            )
+        if self.practice:
+            self.pending = None
+            self.practice = False
+            await self.show("practised")
+            return "Practice entry, NOT saved. " + say(
+                "Bahut badhiya. Yeh practice thi, kuch save nahi hua. Ab asli entry boliye."
             )
         try:
             result = await inv_client.call(
@@ -220,6 +230,8 @@ async def teach_word(context: RunContext[Conversation], word: str, item_code: st
 async def cancel_last(context: RunContext[Conversation]) -> str:
     """Cancel the newest saved entry and put its stock back."""
     talk = context.userdata
+    if talk.practice:
+        return say("Yeh practice hai, kuch cancel nahi hua.")
     try:
         result = await inv_client.call("undo_entry")
     except inv_client.InventoryUnavailable:
@@ -303,6 +315,9 @@ async def entrypoint(ctx: JobContext) -> None:
     async def _from_page(message: dict) -> None:
         """A tap on the page does what the spoken word would have done."""
         kind = message.get("type")
+        # A tap often lands while the read-back is still being spoken; without
+        # this the reply to the tap is lost behind it.
+        await session.interrupt()
         if kind == "yes" and talk.pending is not None:
             session.generate_reply(instructions=await talk.confirm())
         elif kind == "no" and talk.pending is not None:
@@ -341,7 +356,19 @@ async def entrypoint(ctx: JobContext) -> None:
         ),
         room=ctx.room,
     )
-    session.generate_reply(instructions=say("Boliye."))
+    # The page asks for a practice run in its token, so it is known before the
+    # first word is spoken.
+    worker = await ctx.wait_for_participant()
+    tryout = core.examples(catalog)
+    if worker.attributes.get("practice") == "1" and tryout:
+        talk.practice = True
+        sentence = tryout[0]["sentence"]
+        await talk.show("practice", sentence=sentence)
+        session.generate_reply(
+            instructions=say(f"Yeh practice hai, kuch save nahi hoga. Boliye: {sentence}.")
+        )
+    else:
+        session.generate_reply(instructions=say("Boliye."))
 
 
 def build_server() -> AgentServer:

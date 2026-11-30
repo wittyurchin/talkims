@@ -16,7 +16,7 @@ body { margin: 0; background: var(--paper); color: var(--ink); line-height: 1.45
 header { padding: 20px 16px 4px; max-width: 640px; margin: 0 auto; }
 h1 { margin: 0; font-size: 1.5rem; }
 header p { margin: 4px 0 0; color: var(--muted); }
-main { max-width: 640px; margin: 0 auto; padding: 8px 16px 220px; }
+main { max-width: 640px; margin: 0 auto; padding: 8px 16px 110px; }
 h2 { font-size: 1rem; margin: 24px 0 8px; }
 .notice { background: var(--warn-bg); color: var(--warn-ink); padding: 10px 12px; border-radius: 8px; margin: 12px 0 0; }
 
@@ -36,14 +36,60 @@ tr.changed td { animation: flash 1.6s ease-out; }
 .entries time { color: var(--muted); font-variant-numeric: tabular-nums; }
 .empty { color: var(--muted); }
 
-.mic { position: fixed; right: 16px; bottom: 16px; min-width: 96px; height: 64px; padding: 0 22px; border: 0; border-radius: 32px; background: var(--go); color: var(--go-ink); font-size: 1.15rem; font-weight: 600; display: flex; align-items: center; gap: 10px; box-shadow: 0 4px 14px rgb(0 0 0 / 0.25); cursor: pointer; }
-.mic:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+/* The embed. Closed: two buttons in the corner. Open: a column beside the
+   page (wide) or a sheet under it (narrow), with the page padded by the
+   embed's own size so every row can still be scrolled into view. */
+html { scroll-padding-bottom: calc(var(--embed-h, 0px) + 12px); }
+.embed { position: fixed; right: 16px; bottom: 16px; z-index: 10; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.bar { display: flex; align-items: center; gap: 10px; }
+.mic { min-width: 96px; height: 64px; padding: 0 22px; border: 0; border-radius: 32px; background: var(--go); color: var(--go-ink); font-size: 1.15rem; font-weight: 600; display: flex; align-items: center; gap: 10px; box-shadow: 0 4px 14px rgb(0 0 0 / 0.25); cursor: pointer; }
+.mic:focus-visible, .help:focus-visible, .plain:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .mic[aria-pressed="true"] { background: var(--stop); }
 .mic-dot { width: 12px; height: 12px; border-radius: 50%; background: currentColor; }
 .mic[aria-pressed="true"] .mic-dot { animation: pulse 1.2s infinite; }
 @keyframes pulse { 50% { opacity: 0.3; } }
+.help { height: 48px; padding: 0 16px; border-radius: 24px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 0.95rem; font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgb(0 0 0 / 0.12); }
+.plain { border: 0; background: none; color: var(--muted); font-size: 0.9rem; text-decoration: underline; cursor: pointer; padding: 6px; }
 
-.panel { position: fixed; left: 12px; right: 12px; bottom: 92px; max-width: 616px; margin: 0 auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; box-shadow: 0 8px 28px rgb(0 0 0 / 0.18); max-height: 62vh; overflow-y: auto; }
+body.embed-open .embed { left: 0; right: 0; bottom: 0; align-items: stretch; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -6px 24px rgb(0 0 0 / 0.14); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); max-height: 66vh; }
+body.guide-open .embed { max-height: 88vh; }
+body.embed-open .bar { justify-content: space-between; }
+body.embed-open .mic, body.embed-open .help { box-shadow: none; }
+body.embed-open .mic { height: 52px; }
+body.embed-open main { padding-bottom: calc(var(--embed-h, 0px) + 24px); }
+.panel { overflow-y: auto; min-height: 0; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 32px; }
+/* On a phone the sheet stays short: the last exchange only, and while a card
+   waits for its yes, the card alone, so its buttons are never scrolled away. */
+.talk li:nth-last-child(n+3) { display: none; }
+.panel:has(.card:not([hidden]), .candidates:not([hidden])) .talk { display: none; }
+
+@media (min-width: 900px) {
+  body.embed-open { padding-right: 380px; }
+  body.embed-open .embed { left: auto; top: 0; width: 380px; max-height: none; border-top: 0; border-left: 1px solid var(--line); box-shadow: none; padding: 16px; }
+  body.embed-open .panel { flex: 1; }
+  body.embed-open main { padding-bottom: 48px; }
+  .talk li:nth-last-child(n+3) { display: block; }
+  .panel:has(.card:not([hidden]), .candidates:not([hidden])) .talk { display: grid; }
+}
+
+tr.pending td { background: #fff4d6; }
+tr.pending td:first-child { box-shadow: inset 4px 0 0 #b26b00; }
+
+.guide h2 { margin: 4px 0 8px; font-size: 1.15rem; }
+.guide small { display: block; color: var(--muted); font-weight: 400; font-size: 0.85rem; }
+.guide h2 small { display: inline; margin-left: 6px; }
+.guide ol { margin: 0; padding-left: 22px; display: grid; gap: 10px; }
+.examples { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.examples li { background: #e8eeeb; border-radius: 8px; padding: 6px 10px; font-size: 0.95rem; }
+.examples li::before { content: "“"; } .examples li::after { content: "”"; }
+.note { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; }
+.coach { margin-top: 8px; border-radius: 10px; background: var(--warn-bg); color: var(--warn-ink); padding: 10px 12px; }
+.coach .tag { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.coach .do { font-size: 1.15rem; font-weight: 600; margin-top: 2px; }
+.coach.done { background: #c9f0dd; color: #0b3d2e; }
+.card .tag { display: inline-block; background: var(--warn-bg); color: var(--warn-ink); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; padding: 2px 8px; border-radius: 6px; margin-bottom: 6px; }
+
 .status { color: var(--muted); font-size: 0.9rem; }
 .talk { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .talk li { padding: 8px 10px; border-radius: 10px; max-width: 88%; }
@@ -57,8 +103,8 @@ tr.changed td { animation: flash 1.6s ease-out; }
 .card .meta { color: var(--muted); margin-top: 2px; }
 .card .ask { margin-top: 10px; font-weight: 600; }
 .card.pakka { border-color: #b26b00; }
-.card .buttons, .candidates { display: grid; gap: 10px; margin-top: 12px; }
-.card .buttons { grid-template-columns: 1fr 1fr; }
+.buttons, .candidates { display: grid; gap: 10px; margin-top: 12px; }
+.buttons { grid-template-columns: 1fr 1fr; }
 .big { min-height: 56px; border-radius: 10px; border: 2px solid var(--ink); background: var(--card); color: var(--ink); font-size: 1.1rem; font-weight: 600; cursor: pointer; padding: 8px 12px; }
 .big.yes { background: var(--go); border-color: var(--go); color: var(--go-ink); }
 .big:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }

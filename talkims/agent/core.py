@@ -191,6 +191,21 @@ def propose(catalog: Catalog, type: str, item_code: str, quantity: int, party: s
     )
 
 
+def examples(catalog: Catalog) -> list[dict]:
+    """One sentence a worker could say for each kind of entry, made from this
+    inventory's own lists so the guide never names something it does not have."""
+    if not (catalog.items and catalog.suppliers and catalog.machines):
+        return []
+    items = list(catalog.items.values())
+    raw, made = items[0], items[-1]
+    supplier, machine = catalog.suppliers[0], catalog.machines[0]
+    return [
+        {"type": "received", "sentence": f"{supplier} se bees {raw['unit']} {raw['name']} aaya"},
+        {"type": "issued", "sentence": f"{machine} ko das {raw['unit']} {raw['name']} diya"},
+        {"type": "produced", "sentence": f"{machine} se pachaas {made['unit']} {made['name']} bana"},
+    ]
+
+
 ASK_PHRASES = {
     "type": "Aaya, issue hua, ya bana?",
     "item": "Kaun sa item?",

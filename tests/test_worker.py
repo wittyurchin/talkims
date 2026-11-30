@@ -134,3 +134,26 @@ def test_a_word_from_an_items_own_name_is_not_learned(talk):
     answer = run(worker.teach_word, talk, word="kraft", item_code="K120")
     assert "Not learned" in answer
     assert talk.words.load() == {}
+
+
+def test_a_practice_yes_saves_nothing_and_the_next_entry_is_real(talk):
+    talk.practice = True
+    run(worker.propose_entry, talk, type="received", item_code="K120", quantity=20, party="Balaji Kraft")
+    assert talk.room.shown[-1]["card"]["practice"] is True
+    talk.turns.heard("haan")
+    said = run(worker.confirm_entry, talk)
+    assert "NOT saved" in said
+    assert stock(talk, "K120") == 100
+    assert talk.room.shown[-1]["type"] == "practised"
+
+    run(worker.propose_entry, talk, type="received", item_code="K120", quantity=20, party="Balaji Kraft")
+    talk.turns.heard("haan")
+    run(worker.confirm_entry, talk)
+    assert stock(talk, "K120") == 120
+
+
+def test_practice_cancels_no_real_entry(talk):
+    talk.store.save_entry("received", "K120", 20, "Balaji Kraft")
+    talk.practice = True
+    run(worker.cancel_last, talk)
+    assert stock(talk, "K120") == 120

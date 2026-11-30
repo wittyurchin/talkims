@@ -34,16 +34,52 @@
     </section>
   </main>
 
-  <!-- The embed: one button and one panel. Everything above is the host page. -->
-  <aside id="panel" class="panel" hidden aria-live="polite">
-    <div id="status" class="status"></div>
-    <ol id="talk" class="talk"></ol>
-    <div id="card" class="card" hidden></div>
-    <div id="candidates" class="candidates" hidden></div>
+  <!-- The embed: one button and one panel. Everything above is the host page.
+       Open, it sits beside the page on a wide screen and under it on a phone;
+       the page keeps its full length either way, so nothing is covered. -->
+  <aside id="embed" class="embed" aria-label="Voice entry">
+    <div id="panel" class="panel" hidden>
+      <div class="panel-head">
+        <span id="status" class="status" aria-live="polite"></span>
+        <button id="close" class="plain" type="button" aria-label="Close">Close</button>
+      </div>
+
+      <div id="guide" class="guide" hidden>
+        <h2>Aise boliye <small>How to speak an entry</small></h2>
+        <ol>
+          <li>
+            <strong>Bolo dabaiye, ek entry boliye.</strong>
+            <small>Tap Bolo and say one entry: what, how much, from where.</small>
+            <ul id="examples" class="examples"></ul>
+          </li>
+          <li>
+            <strong>Card dekhiye. Sahi ho to “haan”, galat ho to “nahi”.</strong>
+            <small>Check the card. Say or tap yes to save, no to drop it.</small>
+          </li>
+          <li>
+            <strong>Galti ho gayi? “Last entry cancel” boliye.</strong>
+            <small>A saved entry can be cancelled by voice.</small>
+          </li>
+        </ol>
+        <div id="guide-buttons" class="buttons">
+          <button id="skip" class="big" type="button">Seedha shuru</button>
+          <button id="practice" class="big yes" type="button">Practice karein</button>
+        </div>
+        <p id="guide-note" class="note">Practice mein kuch save nahi hota. <small>Nothing is saved in practice.</small></p>
+      </div>
+
+      <div id="coach" class="coach" hidden aria-live="polite"></div>
+      <ol id="talk" class="talk" aria-live="polite"></ol>
+      <div id="card" class="card" hidden></div>
+      <div id="candidates" class="candidates" hidden></div>
+    </div>
+    <div class="bar">
+      <button id="help" class="help" type="button" aria-expanded="false">Kaise bolein?</button>
+      <button id="mic" class="mic" type="button" aria-pressed="false">
+        <span class="mic-dot" aria-hidden="true"></span><span id="mic-label">Bolo</span>
+      </button>
+    </div>
   </aside>
-  <button id="mic" class="mic" type="button" aria-pressed="false">
-    <span class="mic-dot" aria-hidden="true"></span><span id="mic-label">Bolo</span>
-  </button>
 
   <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.23.0/dist/livekit-client.umd.min.js"></script>
   <script src="app.js"></script>

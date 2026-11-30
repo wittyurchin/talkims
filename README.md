@@ -35,6 +35,12 @@ Without them the page says "Voice is off: key not set". Use Chrome; the micropho
 5. Say the same sentence again. It no longer asks about "badi patti".
 6. Say "last entry cancel" to undo the newest entry.
 
+## First time and layout
+
+- **First tap on Bolo** opens a short guide: three example sentences made from this inventory's own items, suppliers and machines, then how to answer the card and how to cancel. "Kaise bolein?" opens it again at any time.
+- **Practice karein** runs the whole flow by voice with the agent, and the yes saves nothing. The agent learns it is a practice from the room token, so the page cannot switch a real conversation to practice. The first real entry follows in the same conversation.
+- **The embed never covers the host page.** On a wide screen it is a column beside the page; on a phone it is a sheet under it, and the page is padded by the sheet's height. The row an entry would change is marked in the host's own stock table.
+
 ## How it works
 
 ```
