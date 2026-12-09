@@ -1,0 +1,27 @@
+# On a server: docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build
+# SITE_HOST is the public name, e.g. 34-1-2-3.sslip.io. Caddy gets its certificate
+# by itself, so ports 80 and 443 must be open and the name must point at this machine.
+services:
+  inventory:
+    restart: unless-stopped
+  web:
+    restart: unless-stopped
+    ports: !reset []
+  agent:
+    restart: unless-stopped
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_HOST: ${SITE_HOST:?set SITE_HOST to the public host name}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - web
+
+volumes:
+  caddy_data:

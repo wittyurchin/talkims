@@ -6,6 +6,9 @@ the agent sends the page. Needs the app running with its keys, and macOS:
 
     .venv/bin/python tests/e2e/speak.py [scenario ...]
 
+TALKIMS_URL points it at a deployed copy instead of localhost; the
+scenarios expect a store with no learned words.
+
 Not part of `pytest`: it costs model calls and needs a live LiveKit project.
 """
 
@@ -14,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -24,7 +28,7 @@ from pathlib import Path
 import httpx
 from livekit import rtc
 
-BASE = "http://localhost:3000"
+BASE = os.environ.get("TALKIMS_URL", "http://localhost:3000")
 TOPIC = "talkims"
 RATE = 48000
 FRAME = RATE // 100  # 10 ms
