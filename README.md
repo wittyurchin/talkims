@@ -28,7 +28,7 @@ Without them the page says "Voice is off: key not set". Use Chrome; the micropho
 
 ### On a server
 
-Any Linux machine with Docker, ports 80 and 443 open, and the same `.env`. Add `SITE_HOST`, a name that points at the machine (`<ip-with-dashes>.sslip.io` works with no DNS setup), and Caddy fetches the HTTPS certificate itself:
+Any Linux machine with Docker (`deploy/startup.sh` installs it and adds swap; on GCP pass it as the VM's startup script), ports 80 and 443 open, and the same `.env`. Add `SITE_HOST`, a name that points at the machine (`<ip-with-dashes>.sslip.io` works with no DNS setup), and Caddy fetches the HTTPS certificate itself:
 
 ```bash
 docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build
