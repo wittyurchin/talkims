@@ -25,6 +25,7 @@ from livekit.plugins import google
 
 from talkims import config, inv_client
 from talkims.agent import core
+from talkims.agent.calllog import CallLog
 
 logger = logging.getLogger("talkims.agent")
 
@@ -46,6 +47,7 @@ class Conversation:
     room: rtc.Room
     catalog: core.Catalog
     words: core.FactoryWords
+    log: CallLog
     turns: core.Turns = field(default_factory=core.Turns)
     pending: core.Pending | None = None
     asking_word: str = ""
@@ -57,7 +59,8 @@ class Conversation:
     handled: int = 0
 
     async def show(self, kind: str, **fields: Any) -> None:
-        """Tell the page what to show."""
+        """Tell the page what to show. Everything shown is also the call's record."""
+        self.log.write(kind, **fields)
         payload = json.dumps({"type": kind, **fields}, ensure_ascii=False)
         try:
             await self.room.local_participant.publish_data(payload, reliable=True, topic=TOPIC)
@@ -106,8 +109,9 @@ class Conversation:
             await asyncio.sleep(0.1)
         answer = self.turns.answer()
         self.turns.mark_used()
-        logger.info("answer to the read-back: %r", answer)
-        return core.confirms(answer)
+        confirmed = core.confirms(answer)
+        self.log.write("answer", text=answer, yes=confirmed)
+        return confirmed
 
     async def confirm(self) -> str:
         """What follows a yes: the pakka check passes, or the entry is saved."""
@@ -306,7 +310,8 @@ async def entrypoint(ctx: JobContext) -> None:
         return
 
     words = core.FactoryWords(config.FACTORY_WORDS_FILE)
-    talk = Conversation(room=ctx.room, catalog=catalog, words=words)
+    log = CallLog(config.DATA_DIR, ctx.room.name)
+    talk = Conversation(room=ctx.room, catalog=catalog, words=words, log=log)
     session: AgentSession[Conversation] = AgentSession(
         llm=google.realtime.RealtimeModel(
             model=config.GEMINI_LIVE_MODEL,
@@ -353,6 +358,21 @@ async def entrypoint(ctx: JobContext) -> None:
             if talk.pending is not None and core.is_yes(event.transcript):
                 asyncio.create_task(_yes_left_unanswered(talk.pending, talk.handled))
 
+    @session.on("function_tools_executed")
+    def _tools(event: Any) -> None:
+        for call, output in zip(event.function_calls, event.function_call_outputs):
+            try:
+                arguments = json.loads(call.arguments or "{}")
+            except ValueError:
+                arguments = call.arguments
+            log.write(
+                "tool",
+                name=call.name,
+                arguments=arguments,
+                output=output.output,
+                error=output.is_error,
+            )
+
     @session.on("conversation_item_added")
     def _said(event: Any) -> None:
         item = event.item
@@ -365,6 +385,7 @@ async def entrypoint(ctx: JobContext) -> None:
     async def _from_page(message: dict) -> None:
         """A tap on the page does what the spoken word would have done."""
         kind = message.get("type")
+        log.write("tap", tap=message)
         # A tap often lands while the read-back is still being spoken; without
         # this the reply to the tap is lost behind it.
         await session.interrupt()
@@ -416,7 +437,14 @@ async def entrypoint(ctx: JobContext) -> None:
     # The page asks for the lesson in its token, so it is known before the
     # first word is spoken.
     worker = await ctx.wait_for_participant()
-    if worker.attributes.get("practice") == "1":
+    practice = worker.attributes.get("practice") == "1"
+    log.write("start", room=ctx.room.name, practice=practice)
+
+    async def _ended(reason: str = "") -> None:
+        log.write("end", reason=reason)
+
+    ctx.add_shutdown_callback(_ended)
+    if practice:
         session.generate_reply(instructions=await talk.begin_lesson())
     else:
         session.generate_reply(instructions=say("Boliye."))

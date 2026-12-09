@@ -12,6 +12,7 @@ import pytest
 
 from talkims import inv_client
 from talkims.agent import core, worker
+from talkims.agent.calllog import CallLog
 from talkims.inventory.store import Refused, Store
 
 
@@ -39,7 +40,10 @@ def talk(tmp_path, monkeypatch):
     monkeypatch.setattr(worker, "ANSWER_WAIT_S", 0.05)
     catalog = core.Catalog.build(store.list_items(), store.suppliers, store.machines)
     conversation = worker.Conversation(
-        room=FakeRoom(), catalog=catalog, words=core.FactoryWords(tmp_path / "words.json")
+        room=FakeRoom(),
+        catalog=catalog,
+        words=core.FactoryWords(tmp_path / "words.json"),
+        log=CallLog(tmp_path, "talkims-test"),
     )
     conversation.store = store
     return conversation
@@ -73,6 +77,18 @@ def test_an_unknown_word_is_asked_once_taught_then_saved_on_yes(talk):
     assert stock(talk, "B312") == 600
     assert talk.room.shown[-1]["type"] == "saved"
     assert talk.pending is None
+
+
+def test_the_call_is_written_down_as_it_happens(talk):
+    run(worker.propose_entry, talk, type="received", item_code="K120", quantity=20, party="Shree Papers")
+    talk.turns.heard("haan")
+    run(worker.confirm_entry, talk)
+
+    lines = [json.loads(line) for line in talk.log.path.read_text(encoding="utf-8").splitlines()]
+    assert [line["event"] for line in lines] == ["card", "answer", "saved"]
+    assert lines[1]["text"] == "haan" and lines[1]["yes"] is True
+    assert lines[2]["entry"]["quantity"] == 20
+    assert talk.log.path.parent.parent.name == "conversations"
 
 
 def test_nothing_is_saved_when_the_model_confirms_without_a_yes(talk):
