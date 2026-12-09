@@ -72,6 +72,14 @@ Use 2 full CPU cores (on GCP, `e2-standard-2`). A shared-core machine cuts off t
 - The transcriber is told the languages and this factory's own vocabulary (item names, suppliers, learned words), so a short "haan" or "badi patti" is written down correctly.
 - A quantity above the item's usual maximum needs its own "pakka" first.
 
+## Conversation log
+
+Every call is written down as text, one file per call, at `conversations/<date>/<time>-<room>.jsonl` in the data folder (the `data` volume under Docker). Each line is one event: what the worker said (`heard`), what the agent said (`said`), each tool the model called with its arguments and answer (`tool`), the answer to each read-back and whether it counted as a yes (`answer`), taps, and what the inventory saved, refused or cancelled. No audio is kept, and the page says so. To read them on a server:
+
+```bash
+docker compose exec agent ls -R /data/conversations
+```
+
 ## Tests
 
 ```bash
