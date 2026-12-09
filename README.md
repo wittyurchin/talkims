@@ -26,6 +26,16 @@ Speaking needs four keys. Copy `.env.example` to `.env`, fill it in, and run the
 
 Without them the page says "Voice is off: key not set". Use Chrome; the microphone needs `localhost` or HTTPS.
 
+### On a server
+
+Any Linux machine with Docker (`deploy/startup.sh` installs it and adds swap; on GCP pass it as the VM's startup script), ports 80 and 443 open, and the same `.env`. Add `SITE_HOST`, a name that points at the machine (`<ip-with-dashes>.sslip.io` works with no DNS setup), and Caddy fetches the HTTPS certificate itself:
+
+```bash
+docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build
+```
+
+Use 2 full CPU cores (on GCP, `e2-standard-2`). A shared-core machine cuts off the first words of a call. Stop any other copy that uses the same LiveKit project, or calls can land on it.
+
 ## Try it
 
 1. Tap **Bolo** and wait for "Boliye."
